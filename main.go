@@ -5,19 +5,22 @@ import "fmt"
 func main() {
 
 	var plaintext string = "ABCDEFGH"
-	var key string = "HIJKLMNO"
+	var key string = "nrhaltrz"
 
 	pTBytes := []byte(plaintext)
 	keyBytes := []byte(key)
 
+	fmt.Println("KEY BYTES", keyBytes)
 	Encrypt64([8]byte(pTBytes), [8]byte(keyBytes))
 }
 
 // 64-bit plain text, and 64-bit key
 func Encrypt64(plainText [8]byte, key [8]byte) {
-	fmt.Println(plainText)
-	fmt.Printf("%08b\n", plainText[0])
-	fmt.Println(key)
+	GenerateRoundKeys(key)
+	getReducedKey(key) // validation
+	// fmt.Println(plainText)
+	// fmt.Printf("%08b\n", plainText[0])
+	// fmt.Println(key)
 
 	data := InitialPermutation(plainText)
 	fmt.Println("DATA", data)

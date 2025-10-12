@@ -11,3 +11,17 @@ func bitsToBytes(bits [64]uint8) [8]byte {
 	}
 	return bytes
 }
+
+func BytesToBits(bytes [8]byte) [64]uint8 {
+	var bits [64]uint8
+
+	bitIndex := 0
+	for i := range 8 { // for each byte
+		for j := 7; j >= 0; j-- { // for each bit in the byte
+			bits[bitIndex] = (bytes[i] >> j) & 1
+			bitIndex++
+		}
+	}
+
+	return bits
+}
