@@ -1,0 +1,20 @@
+[INPUTS]
+1. We need inputs, 64 bit input, 64 bit key. [DONE]
+2. Initial Permuation of the input [DONE]
+
+[ROUND STUFF]
+Intermediate: Round structure
+
+3. F-Function
+    3a. Expansion 32 bit to 48 bit
+    3b. XOR with round key
+    3c. S Box system
+    3d. Permutation
+
+[KEY STUFF]
+4. Key Schedule
+    4a. 64 to 56 bit key changing thingy
+    4b. Half the keys into 2 28-bit keys.
+    4c. left rotation by 1 or 2-bits depending upon rounds.
+    4d. Pass it into the PC-2 that changes 56 bits into 48-bit round key.
+    4f. Pass the same 56 bits into the next round, (keys can calculated for the start)
