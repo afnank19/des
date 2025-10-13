@@ -12,11 +12,13 @@ func GenerateRoundKeys(key [8]byte) [][48]uint8 {
 	var keyPC1 [56]uint8
 
 	// KEY_PC_1 slice has already skipped indexes 8,16 etc
+	fmt.Println("* APPLYING PC-1 to KEY")
 	for i, val := range KEY_PERMUTATION_CHOICE_1 {
 		keyPC1[i] = keyBits64[val-1]
 	}
 
-	fmt.Println("56-bit PC1 key:", keyPC1)
+	// fmt.Println(" * 56-bit PC1 key:", keyPC1)
+	PrettyPrintBits(keyPC1[:], 7, " * 56-bit PC1 key:", true)
 
 	// Initially splitting the key
 	left28 := keyPC1[:28]
@@ -24,8 +26,10 @@ func GenerateRoundKeys(key [8]byte) [][48]uint8 {
 
 	// 16 rounds of key gen
 	for i := 0; i < 16; i++ {
-		fmt.Println("LEFT 28-bits:", left28, len(left28))
-		fmt.Println("RIGHT 28-bits:", right28)
+		fmt.Println("* KEY SCHEDULE FOR ROUND ", i+1)
+
+		PrettyPrintBits(left28, 7, " * LEFT 28-bits:", true)
+		PrettyPrintBits(right28, 7, " * RIGHT 28-bits:", true)
 
 		left28 = getRotatedKey(left28, int(KEY_ROTATION[i]))
 		right28 = getRotatedKey(right28, int(KEY_ROTATION[i]))
@@ -34,16 +38,21 @@ func GenerateRoundKeys(key [8]byte) [][48]uint8 {
 		combinedRotatedKey = append(combinedRotatedKey, left28...)
 		combinedRotatedKey = append(combinedRotatedKey, right28...)
 
-		fmt.Println("COMBINED L AND R KEY:", combinedRotatedKey)
+		// fmt.Println("COMBINED L AND R KEY:", combinedRotatedKey)
+		PrettyPrintBits(combinedRotatedKey, 7, " * COMBINED L and R key:", true)
 		// this is the round key, to be used in the round
 		var keyPC2 [48]uint8
 
+		fmt.Println("* APPLYING PC-2 to ROUND KEY")
 		for i, val := range KEY_PERMUTATION_CHOICE_2 {
 			keyPC2[i] = combinedRotatedKey[val-1]
 		}
 
-		fmt.Println("48-bit PC2 key (ROUND KEY):", keyPC2)
+		// fmt.Println("48-bit PC2 key (ROUND KEY):", keyPC2)
+		PrettyPrintBits(keyPC2[:], 8, " * 48-bit PC2 key (ROUND KEY):", true)
 		roundKeys = append(roundKeys, keyPC2)
+		fmt.Println("[-] END ROUND ", i+1)
+		fmt.Println()
 	}
 
 	return roundKeys

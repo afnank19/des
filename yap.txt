@@ -3,13 +3,13 @@
 2. Initial Permuation of the input [DONE]
 
 [ROUND STUFF]
-Intermediate: Round structure
+Intermediate: Round structure [DONE]
 
 3. F-Function
     3a. Expansion 32 bit to 48 bit [DONE]
     3b. XOR with round key [DONE]
-    3c. S Box system
-    3d. Permutation
+    3c. S Box system [DONE]
+    3d. Permutation [DONE]
 
 [KEY STUFF]
 4. Key Schedule

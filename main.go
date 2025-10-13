@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"strconv"
 )
 
 var bits48 = []uint8{
@@ -25,28 +26,35 @@ type Encrypt64Result struct {
 }
 
 func main() {
-
-	var plaintext string = "ABCDEFGH"
-	var key string = "abcdefgh"
+	var plaintext string = "HAABAZAS"
+	var key string = "nrhaltrz"
 
 	pTBytes := []byte(plaintext)
 	keyBytes := []byte(key)
-
 	fmt.Println("KEY BYTES", keyBytes)
+
+	fmt.Print("--BEGIN ENCRYPTION--\n\n")
 	res := Encrypt64([8]byte(pTBytes), [8]byte(keyBytes))
+	fmt.Print("--END ENCRYPTION--\n")
+
+	fmt.Print("--BEGIN DECRYPTION--\n\n")
 	Decrypt64(res.bytes, [8]byte(keyBytes))
+	fmt.Print("--END DECRYPTION--\n")
 }
 
 // 64-bit plain text, and 64-bit key
 func Encrypt64(plainText [8]byte, key [8]byte) Encrypt64Result {
+	fmt.Println("* GENERATING ROUND KEYS")
 	subkeys := GenerateRoundKeys(key)
 	// getReducedKey(key) // validation
 	// fmt.Println(plainText)
 	// fmt.Printf("%08b\n", plainText[0])
 	// fmt.Println(key)
 
+	fmt.Println("* INITIAL PERMUTATION")
 	data := InitialPermutation(plainText)
-	fmt.Println("DATA", data)
+	fmt.Println("* IP COMPLETE")
+	fmt.Println()
 
 	L0 := data[:32]
 	R0 := data[32:]
@@ -55,27 +63,43 @@ func Encrypt64(plainText [8]byte, key [8]byte) Encrypt64Result {
 
 	// 16 Rounds
 	for i := 0; i < 16; i++ {
+		fmt.Println("* BEGIN ROUND", i+1)
 		L1 = R0
+		PrettyPrintBits(L0, 8, " * L"+strconv.Itoa(i), true)
+		PrettyPrintBits(R0, 8, " * R"+strconv.Itoa(i), true)
 
 		// the F function
+		fmt.Println(" * Performing f-function")
 		ExpandedR0 := Expand([32]uint8(R0))
+		PrettyPrintBits(ExpandedR0[:], 6, " * Expanded 48-bits:", true)
+
+		PrettyPrintBits(subkeys[i][:], 6, " * Round Key  (XOR):", true)
 		R0_XOR := BitWiseXOR(ExpandedR0[:], subkeys[i][:])
+		PrettyPrintBits(R0_XOR, 6, " * XOR Result:", true)
+
 		SBoxResult := PerformSBoxes([48]uint8(R0_XOR))
+		PrettyPrintBits(SBoxResult, 8, " * S-BOX Result:", true)
+
 		PBoxResult := runPBox(SBoxResult)
+		PrettyPrintBits(PBoxResult[:], 8, " * P-BOX Result:", true)
 
 		R1 = BitWiseXOR(PBoxResult[:], L0)
 		L0 = L1
 		R0 = R1
+		PrettyPrintBits(L0, 8, " * Post round - L"+strconv.Itoa(i+1), true)
+		PrettyPrintBits(R0, 8, " * Post round - R"+strconv.Itoa(i+1), true)
+		fmt.Println("[-] END ROUND")
 	}
+	fmt.Println()
 
 	encrypted := R0
 	encrypted = append(encrypted, L0...)
-	fmt.Println("32 Bit swap: ", encrypted)
+	PrettyPrintBits(encrypted, 8, "* Final 32-bit Swap:", true)
 
 	finalEncryptedBits := FinalPermutation(encrypted)
 
 	encryptedBytes := bitsToBytes(finalEncryptedBits)
-	fmt.Println("Final Encrypted bits:", finalEncryptedBits)
+	PrettyPrintBits(finalEncryptedBits[:], 8, "* Final Encrypted Bits:", true)
 
 	fmt.Println("Hex value: ", hex.EncodeToString(encryptedBytes[:]))
 	fmt.Println("Base64 value: ", base64.StdEncoding.EncodeToString(encryptedBytes[:]))
@@ -89,9 +113,13 @@ func Encrypt64(plainText [8]byte, key [8]byte) Encrypt64Result {
 }
 
 func Decrypt64(cipherText [8]byte, key [8]byte) {
+	fmt.Println("* GENERATING INVERSE ROUND KEYS")
 	subkeys := GenerateRoundKeys(key)
 
+	fmt.Println("* INITIAL PERMUTATION")
 	data := InitialPermutation(cipherText)
+	fmt.Println("* IP COMPLETE")
+	fmt.Println()
 
 	L0 := data[:32]
 	R0 := data[32:]
@@ -100,27 +128,45 @@ func Decrypt64(cipherText [8]byte, key [8]byte) {
 
 	// Reverse order of the keys
 	for i := 15; i >= 0; i-- {
+		fmt.Println("* BEGIN ROUND", i+1)
 		L1 = R0
+		PrettyPrintBits(L0, 8, " * L"+strconv.Itoa(i), true)
+		PrettyPrintBits(R0, 8, " * R"+strconv.Itoa(i), true)
 
 		// the F function
+		fmt.Println(" * Performing f-function")
 		ExpandedR0 := Expand([32]uint8(R0))
+		PrettyPrintBits(ExpandedR0[:], 6, " * Expanded 48-bits:", true)
+
+		PrettyPrintBits(subkeys[i][:], 6, " * Round Key  (XOR):", true)
 		R0_XOR := BitWiseXOR(ExpandedR0[:], subkeys[i][:])
+		PrettyPrintBits(R0_XOR, 6, " * XOR Result:", true)
+
 		SBoxResult := PerformSBoxes([48]uint8(R0_XOR))
+		PrettyPrintBits(SBoxResult, 8, " * S-BOX Result:", true)
+
 		PBoxResult := runPBox(SBoxResult)
+		PrettyPrintBits(PBoxResult[:], 8, " * P-BOX Result:", true)
 
 		R1 = BitWiseXOR(PBoxResult[:], L0)
 		L0 = L1
 		R0 = R1
+
+		PrettyPrintBits(L0, 8, " * Post round - L"+strconv.Itoa(i+1), true)
+		PrettyPrintBits(R0, 8, " * Post round - R"+strconv.Itoa(i+1), true)
+		fmt.Println("[-] END ROUND")
+		fmt.Println()
 	}
+	fmt.Println()
 
 	decrypted := R0
 	decrypted = append(decrypted, L0...)
-	fmt.Println("32 Bit swap: ", decrypted)
+	PrettyPrintBits(decrypted, 8, "* Final 32-bit Swap:", true)
 
-	finalEncryptedBits := FinalPermutation(decrypted)
+	finalDecryptedBits := FinalPermutation(decrypted)
 
-	encryptedBytes := bitsToBytes(finalEncryptedBits)
-	fmt.Println("Final Decrypted bits:", finalEncryptedBits)
+	encryptedBytes := bitsToBytes(finalDecryptedBits)
+	PrettyPrintBits(finalDecryptedBits[:], 8, "* Final decrypted Bits:", true)
 
 	fmt.Println("Hex value: ", hex.EncodeToString(encryptedBytes[:]))
 	fmt.Println("Base64 value: ", base64.StdEncoding.EncodeToString(encryptedBytes[:]))
@@ -131,7 +177,6 @@ func Decrypt64(cipherText [8]byte, key [8]byte) {
 // 64-bit output
 func InitialPermutation(plainText [8]byte) [64]uint8 {
 	var permutatedBits [64]uint8
-
 	var plainTextBits [64]uint8
 
 	bitIndex := 0
@@ -142,16 +187,16 @@ func InitialPermutation(plainText [8]byte) [64]uint8 {
 		}
 	}
 
-	fmt.Println("PLAIN TEXT BITS:", plainTextBits)
+	PrettyPrintBits(plainTextBits[:], 8, " * Plain Text bits:", true)
 
 	for i, val := range INITIAL_PERMUTATION {
 		permutatedBits[i] = plainTextBits[val-1]
 	}
 
-	fmt.Println("POST PERMUTATION BITS:", permutatedBits)
+	PrettyPrintBits(permutatedBits[:], 8, " * Post IP bits:", true)
 
-	permuted := bitsToBytes(permutatedBits) // temp
-	fmt.Println("POST PERMUTATION BYTES:", permuted)
+	// permuted := bitsToBytes(permutatedBits) // temp
+	// fmt.Println("POST PERMUTATION BYTES:", permuted)
 
 	return permutatedBits
 }
@@ -193,7 +238,7 @@ func PerformSBoxes(bits [48]uint8) []uint8 {
 		splitBits[i] = bits[start:end]
 	}
 
-	fmt.Println("8 Bits of 6:", splitBits)
+	// fmt.Println("8 Bits of 6:", splitBits)
 
 	var result []uint8
 
@@ -202,7 +247,7 @@ func PerformSBoxes(bits [48]uint8) []uint8 {
 		result = append(result, bits4...)
 	}
 
-	fmt.Println("POST S-Box 32-bits: ", result)
+	// fmt.Println("POST S-Box 32-bits: ", result)
 	return result
 }
 
@@ -241,6 +286,6 @@ func runPBox(in []uint8) [32]uint8 {
 		result[i] = in[val-1]
 	}
 
-	fmt.Println("POST P-Box:", result)
+	// fmt.Println("POST P-Box:", result)
 	return result
 }
