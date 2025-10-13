@@ -17,6 +17,13 @@ var bits48 = []uint8{
 	1, 1, 0, 1, 0, 0,
 }
 
+type Encrypt64Result struct {
+	bits   [64]uint8
+	bytes  [8]byte
+	hex    string
+	base64 string
+}
+
 func main() {
 
 	var plaintext string = "ABCDEFGH"
@@ -26,11 +33,12 @@ func main() {
 	keyBytes := []byte(key)
 
 	fmt.Println("KEY BYTES", keyBytes)
-	Encrypt64([8]byte(pTBytes), [8]byte(keyBytes))
+	res := Encrypt64([8]byte(pTBytes), [8]byte(keyBytes))
+	Decrypt64(res.bytes, [8]byte(keyBytes))
 }
 
 // 64-bit plain text, and 64-bit key
-func Encrypt64(plainText [8]byte, key [8]byte) {
+func Encrypt64(plainText [8]byte, key [8]byte) Encrypt64Result {
 	subkeys := GenerateRoundKeys(key)
 	// getReducedKey(key) // validation
 	// fmt.Println(plainText)
@@ -71,6 +79,52 @@ func Encrypt64(plainText [8]byte, key [8]byte) {
 
 	fmt.Println("Hex value: ", hex.EncodeToString(encryptedBytes[:]))
 	fmt.Println("Base64 value: ", base64.StdEncoding.EncodeToString(encryptedBytes[:]))
+
+	return Encrypt64Result{
+		bits:   finalEncryptedBits,
+		bytes:  encryptedBytes,
+		hex:    hex.EncodeToString(encryptedBytes[:]),
+		base64: base64.StdEncoding.EncodeToString(encryptedBytes[:]),
+	}
+}
+
+func Decrypt64(cipherText [8]byte, key [8]byte) {
+	subkeys := GenerateRoundKeys(key)
+
+	data := InitialPermutation(cipherText)
+
+	L0 := data[:32]
+	R0 := data[32:]
+	var L1 []uint8
+	var R1 []uint8
+
+	// Reverse order of the keys
+	for i := 15; i >= 0; i-- {
+		L1 = R0
+
+		// the F function
+		ExpandedR0 := Expand([32]uint8(R0))
+		R0_XOR := BitWiseXOR(ExpandedR0[:], subkeys[i][:])
+		SBoxResult := PerformSBoxes([48]uint8(R0_XOR))
+		PBoxResult := runPBox(SBoxResult)
+
+		R1 = BitWiseXOR(PBoxResult[:], L0)
+		L0 = L1
+		R0 = R1
+	}
+
+	decrypted := R0
+	decrypted = append(decrypted, L0...)
+	fmt.Println("32 Bit swap: ", decrypted)
+
+	finalEncryptedBits := FinalPermutation(decrypted)
+
+	encryptedBytes := bitsToBytes(finalEncryptedBits)
+	fmt.Println("Final Decrypted bits:", finalEncryptedBits)
+
+	fmt.Println("Hex value: ", hex.EncodeToString(encryptedBytes[:]))
+	fmt.Println("Base64 value: ", base64.StdEncoding.EncodeToString(encryptedBytes[:]))
+	fmt.Println("Decrypted text:", string(encryptedBytes[:]))
 }
 
 // 64-bit plaintext in
