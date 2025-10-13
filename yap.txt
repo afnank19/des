@@ -6,8 +6,8 @@
 Intermediate: Round structure
 
 3. F-Function
-    3a. Expansion 32 bit to 48 bit
-    3b. XOR with round key
+    3a. Expansion 32 bit to 48 bit [DONE]
+    3b. XOR with round key [DONE]
     3c. S Box system
     3d. Permutation
 
