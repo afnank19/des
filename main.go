@@ -26,8 +26,8 @@ type Encrypt64Result struct {
 }
 
 func main() {
-	var plaintext string = "HAABAZAS"
-	var key string = "nrhaltrz"
+	var plaintext string = "SFKMMSSA"
+	var key string = "laazlzhr"
 
 	pTBytes := []byte(plaintext)
 	keyBytes := []byte(key)
